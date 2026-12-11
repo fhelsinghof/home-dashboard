@@ -146,7 +146,7 @@ function build(data, now) {
   }
 
   // ---------- price chart ----------
-  var LT = 160, PT = 196, PH = 156, pMax = DashLogic.axisMax(prices);
+  var LT = 160, PT = 226, PH = 174, pMax = DashLogic.axisMax(prices);
   el(root, { left: 14, top: LT, fontSize: 12, color: C.sec }, 'kr/kWh');
   var step = pMax > 3 ? 1 : 0.5;
   for (var v = 0; v <= pMax + 0.001; v += step) {
@@ -185,7 +185,7 @@ function build(data, now) {
     }
   }
 
-  // charging brackets under the hour numbers
+  // charging brackets above the bars, under the day labels
   function bracket(w, top, name) {
     if (!w) { return; }
     var bx = X0 + w.start * COLW + 3, bw = w.len * COLW - 6;
@@ -195,7 +195,7 @@ function build(data, now) {
     el(root, { left: right ? bx + bw + 8 : bx - 158, top: top - 2, width: 150, fontSize: 12, color: C.ink,
                textAlign: right ? 'left' : 'right', whiteSpace: 'nowrap' }, label);
   }
-  for (i = 0; i < windows.length; i++) { bracket(found[i], PT + PH + 26 + i * 15, windows[i].short); }
+  for (i = 0; i < windows.length; i++) { bracket(found[i], LT + 21 + i * 15, windows[i].short); }
 
   // ---------- shared hour axis ----------
   var AT = PT + PH + 4;
