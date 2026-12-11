@@ -8,6 +8,7 @@ var LEVELNAME = { good: 'Billig', warn: 'Middel', crit: 'Dyr' };
 
 var lastData = null;
 var firstVersion = null;
+var loadFailed = false;
 
 function el(parent, style, text, cls) {
   var d = document.createElement('div');
@@ -67,10 +68,10 @@ function stamp(root, data, now) {
 
 function header(root, data, now, h0) {
   el(root, { left: 24, top: 14, fontSize: 20, color: C.sec }, dayLabel(now));
-  el(root, { left: 150, top: 6, fontSize: 32, fontWeight: 600 }, clock(now));
+  el(root, { left: 150, top: 6, fontSize: 32 }, clock(now));
   var line = data.place;
   if (h0 && isNum(h0.temp)) {
-    el(root, { right: 24, top: 6, fontSize: 32, fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap' },
+    el(root, { right: 24, top: 6, fontSize: 32, textAlign: 'right', whiteSpace: 'nowrap' },
        icon(h0.code, h0.day) + ' ' + DashLogic.fmtDeg(h0.temp));
     if (isNum(h0.feels)) { line += ' · føles som ' + DashLogic.fmtDeg(h0.feels); }
     if (isNum(h0.wind)) { line += ' · vind ' + Math.round(h0.wind) + ' m/s'; }
@@ -81,9 +82,9 @@ function header(root, data, now, h0) {
   el(root, { left: 24, top: 54, width: 976 }, null, 'grid');
 }
 
-function draw(data, now) {
-  var root = document.getElementById('root');
-  root.innerHTML = '';
+// Builds the whole screen into a detached fragment; the caller swaps it in.
+function build(data, now) {
+  var root = document.createDocumentFragment();
   var hours = DashLogic.visibleHours(data.hours, DashLogic.hourKey(now), 36);
   var N = hours.length, i, j;
 
@@ -91,7 +92,7 @@ function draw(data, now) {
   if (N === 0) {
     el(root, { left: 0, top: 340, width: 1024, textAlign: 'center', fontSize: 36, color: C.sec }, 'Ingen aktuelle data');
     stamp(root, data, now);
-    return;
+    return root;
   }
 
   var merged = DashLogic.mergePrices(hours);
@@ -103,12 +104,12 @@ function draw(data, now) {
   // ---------- hero + charging ----------
   el(root, { left: 24, top: 64, fontSize: 14, color: C.sec }, 'Strøm lige nu');
   var nowPrice = prices[0];
-  el(root, { left: 24, top: 78, fontSize: 60, fontWeight: 600, lineHeight: '68px' }, nowPrice === null ? '–' : DashLogic.fmtKr(nowPrice));
+  el(root, { left: 24, top: 78, fontSize: 60, lineHeight: '68px' }, nowPrice === null ? '–' : DashLogic.fmtKr(nowPrice));
   el(root, { left: 172, top: 112, fontSize: 18, color: C.sec }, 'kr/kWh');
   if (nowPrice !== null) {
     var nowLevel = DashLogic.levelOf(nowPrice, lv);
     el(root, { left: 172, top: 86, width: 14, height: 14, borderRadius: '7px', background: C[nowLevel] });
-    el(root, { left: 192, top: 81, fontSize: 18, fontWeight: 600 }, LEVELNAME[nowLevel]);
+    el(root, { left: 192, top: 81, fontSize: 18 }, LEVELNAME[nowLevel]);
   }
 
   var kw = data.charge.kw;
@@ -125,7 +126,7 @@ function draw(data, now) {
     var when = (d.getTime() === today.getTime()) ? 'i dag' : DAYS[d.getDay()];
     var usesForecast = false;
     for (j = 0; j < w.len; j++) { if (isForecast[w.start + j]) { usesForecast = true; } }
-    el(root, { left: 330, top: top + 17, fontSize: 22, fontWeight: 600, whiteSpace: 'nowrap' },
+    el(root, { left: 330, top: top + 17, fontSize: 22, whiteSpace: 'nowrap' },
        w.start === 0 ? 'Start nu' : 'Start kl. ' + pad2(hourOf(s)) + ' ' + when);
     el(root, { left: 530, top: top + 20, fontSize: 18, color: C.sec, whiteSpace: 'nowrap' },
        'til kl. ' + pad2(e) + ' · snit ' + DashLogic.fmtKr(w.sum / w.len) + ' kr · ca. ' + Math.round(w.sum * kw) + ' kr'
@@ -141,8 +142,8 @@ function draw(data, now) {
   var lx = 812;
   var levelKeys = ['good', 'warn', 'crit'];
   for (i = 0; i < 3; i++) {
-    el(root, { left: lx, top: 164, width: 10, height: 10, borderRadius: '2px', background: C[levelKeys[i]] });
-    el(root, { left: lx + 14, top: 160, fontSize: 12, color: C.sec }, LEVELNAME[levelKeys[i]]);
+    el(root, { left: lx, top: 64, width: 10, height: 10, borderRadius: '2px', background: C[levelKeys[i]] });
+    el(root, { left: lx + 14, top: 60, fontSize: 12, color: C.sec }, LEVELNAME[levelKeys[i]]);
     lx += 62;
   }
 
@@ -165,7 +166,7 @@ function draw(data, now) {
                background: C[DashLogic.levelOf(prices[i], lv)], borderRadius: '4px 4px 0 0', opacity: isForecast[i] ? 0.45 : 1 });
     if (labelled(hours, i)) {
       el(root, { left: X0 + i * COLW - 10, top: PT + PH + 3, width: COLW + 20, textAlign: 'center', fontSize: 13,
-                 color: isForecast[i] ? C.sec : C.ink, fontWeight: i === 0 ? 600 : 400 }, DashLogic.fmtKr(prices[i]), 'num');
+                 color: isForecast[i] ? C.sec : C.ink }, DashLogic.fmtKr(prices[i]), 'num');
     }
   }
   el(root, { left: 14, top: PT + PH + 4, fontSize: 12, color: C.sec }, 'kr');
@@ -176,8 +177,15 @@ function draw(data, now) {
        'Morgendagens priser kommer ca. kl. 13');
   }
   if (fcStart >= 0) {
-    el(root, { left: X0 + fcStart * COLW + 110, top: PT - 22, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' },
-       'Prognose herfra (svage søjler er skøn)');
+    var fx = X0 + fcStart * COLW;
+    var fcLabel = 'Prognose herfra (svage søjler er skøn)';
+    if (fx + 110 + 240 > 1000) {
+      var dayFlipped = fcStart > 0 && hourOf(hours[fcStart]) === 0 && fx + 6 + 80 > 1000;
+      el(root, { left: fx - 6 - (dayFlipped ? 90 : 0) - 240, top: PT - 22, width: 240, fontSize: 12, color: C.sec,
+                 textAlign: 'right', whiteSpace: 'nowrap' }, fcLabel);
+    } else {
+      el(root, { left: fx + 110, top: PT - 22, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, fcLabel);
+    }
   }
 
   // charging brackets under the bars
@@ -199,11 +207,17 @@ function draw(data, now) {
     var hr = hourOf(hours[i]);
     if (i === 0 || hr % 2 === 0) {
       el(root, { left: X0 + i * COLW - 7, top: AT, width: COLW + 14, textAlign: 'center', fontSize: 14,
-                 color: i === 0 ? C.ink : C.sec, fontWeight: i === 0 ? 600 : 400 }, pad2(hr), 'num');
+                 color: i === 0 ? C.ink : C.sec }, pad2(hr), 'num');
     }
     if (hr === 0 && i > 0) {
       el(root, { left: X0 + i * COLW - 1, top: PT - 10, width: 1, height: 480, background: C.base });
-      el(root, { left: X0 + i * COLW + 6, top: PT - 22, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, dayLabel(dateOfKey(hours[i].t)));
+      var dlx = X0 + i * COLW;
+      if (dlx + 6 + 80 > 1000) {
+        el(root, { left: dlx - 6 - 80, top: PT - 22, width: 80, fontSize: 12, color: C.sec, textAlign: 'right', whiteSpace: 'nowrap' },
+           dayLabel(dateOfKey(hours[i].t)));
+      } else {
+        el(root, { left: dlx + 6, top: PT - 22, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, dayLabel(dateOfKey(hours[i].t)));
+      }
     }
   }
   el(root, { left: 14, top: AT, fontSize: 12, color: C.sec }, 'kl.');
@@ -248,8 +262,7 @@ function draw(data, now) {
       el(root, { left: bx2 - 2, top: ty(hours[i].feels) - 1, width: BARW + 4, height: 2, background: C.ink, opacity: 0.85 });
     }
     if (labelled(hours, i)) {
-      el(root, { left: bx2 - 10, top: NT - 2, width: BARW + 20, textAlign: 'center', fontSize: 14, color: C.ink,
-                 fontWeight: i === 0 ? 600 : 400 }, DashLogic.fmtDeg(t), 'num');
+      el(root, { left: bx2 - 10, top: NT - 2, width: BARW + 20, textAlign: 'center', fontSize: 14, color: C.ink }, DashLogic.fmtDeg(t), 'num');
     }
   }
 
@@ -287,7 +300,7 @@ function draw(data, now) {
                               lineHeight: '18px', color: C.ink }, hours[i].dir), '↑');
     }
     el(root, { left: X0 + i * COLW + 13, top: WT - 1, width: 22, textAlign: 'left', fontSize: 13,
-               color: hours[i].wind >= 10 ? C.ink : C.sec, fontWeight: hours[i].wind >= 10 ? 600 : 400 }, Math.round(hours[i].wind), 'num');
+               color: hours[i].wind >= 10 ? C.ink : C.sec }, Math.round(hours[i].wind), 'num');
   }
   el(root, { left: 996, top: WT, fontSize: 12, color: C.sec }, 'm/s');
 
@@ -298,7 +311,7 @@ function draw(data, now) {
     var dd = data.days[i];
     el(root, { left: dx, top: 670, fontSize: 14, color: C.sec, whiteSpace: 'nowrap' }, dayLabel(dateOfKey(dd.date)));
     el(root, { left: dx, top: 692, fontSize: 28 }, icon(dd.code, 1));
-    el(root, { left: dx + 44, top: 690, fontSize: 24, fontWeight: 600, whiteSpace: 'nowrap' }, DashLogic.fmtDeg(dd.max));
+    el(root, { left: dx + 44, top: 690, fontSize: 24, whiteSpace: 'nowrap' }, DashLogic.fmtDeg(dd.max));
     el(root, { left: dx + 44, top: 720, fontSize: 14, color: C.sec, whiteSpace: 'nowrap' }, 'min. ' + DashLogic.fmtDeg(dd.min));
     el(root, { left: dx + 112, top: 696, fontSize: 14, color: C.sec, whiteSpace: 'nowrap' },
        dd.rain >= 0.1 ? 'regn ' + mm(dd.rain) + ' mm' : 'tørt');
@@ -309,6 +322,31 @@ function draw(data, now) {
     dx += 244;
   }
   stamp(root, data, now);
+  return root;
+}
+
+function swapIn(fragment) {
+  var root = document.getElementById('root');
+  root.innerHTML = '';
+  root.appendChild(fragment);
+}
+
+// Draws data; on any exception the previous screen is left untouched. Returns true on success.
+function draw(data, now) {
+  var fragment;
+  try {
+    fragment = build(data, now);
+  } catch (e) {
+    return false;
+  }
+  swapIn(fragment);
+  return true;
+}
+
+function showMessage(text) {
+  var fragment = document.createDocumentFragment();
+  el(fragment, { left: 0, top: 340, width: 1024, textAlign: 'center', fontSize: 28, color: C.sec }, text);
+  swapIn(fragment);
 }
 
 // ---------- fit, night overlay, loading ----------
@@ -334,9 +372,7 @@ function applyNight(now) {
 function redraw() {
   var now = new Date();
   if (lastData === null) {
-    var root = document.getElementById('root');
-    root.innerHTML = '';
-    el(root, { left: 0, top: 340, width: 1024, textAlign: 'center', fontSize: 28, color: C.sec }, 'Henter data…');
+    showMessage(loadFailed ? 'Ingen aktuelle data' : 'Henter data…');
   } else {
     draw(lastData, now);
   }
@@ -356,8 +392,14 @@ function load() {
       location.reload();
       return;
     }
-    lastData = data;
-    redraw();
+    var now = new Date();
+    if (draw(data, now)) {
+      lastData = data;
+    } else if (lastData === null) {
+      loadFailed = true;
+      showMessage('Ingen aktuelle data');
+    }
+    applyNight(now);
   };
   try {
     xhr.open('GET', 'data.json?t=' + Date.now());
