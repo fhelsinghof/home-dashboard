@@ -51,8 +51,8 @@ function withRotation(style, dir) {
   style.webkitTransform = r.webkitTransform;
   return style;
 }
-// Every second hour is labelled: column 0, then even hours from column 2 on.
-function labelled(hours, i) { return i === 0 || (i > 1 && hourOf(hours[i]) % 2 === 0); }
+// Weather is labelled in every second column, counted from the current hour, so the spacing is even.
+function labelled(i) { return i % 2 === 0; }
 
 // The screen is dimmed from 22:00 up to (not including) 06:00.
 function isNightHour(hour) { return hour >= 22 || hour < 6; }
@@ -218,7 +218,7 @@ function build(data, now) {
   // ---------- weather icons ----------
   var IT = 428;
   for (i = 0; i < N; i++) {
-    if (labelled(hours, i) && isNum(hours[i].temp)) {
+    if (labelled(i) && isNum(hours[i].temp)) {
       el(root, { left: X0 + i * COLW - 7, top: IT, width: COLW + 14, textAlign: 'center', fontSize: 18 }, icon(hours[i].code, hours[i].day));
     }
   }
@@ -254,7 +254,7 @@ function build(data, now) {
     if (isNum(hours[i].feels)) {
       el(root, { left: bx2 - 2, top: ty(hours[i].feels) - 1, width: BARW + 4, height: 2, background: C.ink, opacity: 0.85 });
     }
-    if (labelled(hours, i)) {
+    if (labelled(i)) {
       el(root, { left: bx2 - 10, top: NT - 2, width: BARW + 20, textAlign: 'center', fontSize: 14, color: C.ink }, DashLogic.fmtDeg(t), 'num');
     }
   }
@@ -287,7 +287,7 @@ function build(data, now) {
   var WT = 634;
   el(root, { left: 14, top: WT, fontSize: 12, color: C.sec }, 'vind');
   for (i = 0; i < N; i++) {
-    if (!labelled(hours, i) || !isNum(hours[i].temp) || !isNum(hours[i].wind)) { continue; }
+    if (!labelled(i) || !isNum(hours[i].temp) || !isNum(hours[i].wind)) { continue; }
     if (isNum(hours[i].dir)) {
       el(root, withRotation({ left: X0 + i * COLW - 6, top: WT - 3, width: 18, height: 18, textAlign: 'center', fontSize: 15,
                               lineHeight: '18px', color: C.ink }, hours[i].dir), '↑');
