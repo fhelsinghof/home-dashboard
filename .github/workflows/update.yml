@@ -2,7 +2,9 @@ name: Update dashboard
 
 on:
   schedule:
-    - cron: '0 * * * *'
+    # GitHub starts scheduled runs late, or skips them, when it is busy, and the
+    # top of the hour is its busiest time. The runs at :20 and :40 are backups.
+    - cron: '0,20,40 * * * *'
   push:
     branches: [main]
   workflow_dispatch:
