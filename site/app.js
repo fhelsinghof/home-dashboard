@@ -262,7 +262,7 @@ function build(data, now) {
   }
 
   // ---------- rain ----------
-  var RT = 592, RH = 34, rMax = 2, rPeak = -1;
+  var RT = 592, RH = 34, RBAR = 22, rMax = 2, rPeak = -1;
   for (i = 0; i < N; i++) { if (isNum(hours[i].rain) && hours[i].rain > rMax) { rMax = hours[i].rain; } }
   for (i = 0; i < N; i++) {
     if (isNum(hours[i].rain) && hours[i].rain > 0 && (rPeak < 0 || hours[i].rain > hours[rPeak].rain)) { rPeak = i; }
@@ -271,19 +271,19 @@ function build(data, now) {
   el(root, { left: X0, top: RT + RH, width: N * COLW }, null, 'base');
   for (i = 0; i < N; i++) {
     if (!isNum(hours[i].rain) || hours[i].rain <= 0) { continue; }
-    var rh = Math.max(3, Math.round(hours[i].rain / rMax * RH));
+    var rh = Math.max(3, Math.round(hours[i].rain / rMax * RBAR));
     el(root, { left: X0 + i * COLW + 3, top: RT + RH - rh, width: BARW, height: rh,
                background: isSnow(hours[i].code) ? '#cce3fd' : C.blue, borderRadius: '4px 4px 0 0' });
   }
   if (rPeak >= 0) {
-    var ph = Math.max(3, Math.round(hours[rPeak].rain / rMax * RH));
-    el(root, { left: X0 + rPeak * COLW - 17, top: RT + RH - ph - 16, width: BARW + 40, textAlign: 'center', fontSize: 12, color: C.ink },
+    var ph = Math.max(3, Math.round(hours[rPeak].rain / rMax * RBAR));
+    el(root, { left: X0 + rPeak * COLW - 17, top: RT + RH - ph - 15, width: BARW + 40, textAlign: 'center', fontSize: 12, color: C.ink },
        mm(hours[rPeak].rain) + ' mm', 'num');
   } else {
     el(root, { left: X0 + 6, top: RT + RH - 20, fontSize: 13, color: C.sec }, 'Ingen regn eller sne i udsigt');
   }
-  el(root, { left: 838, top: RT + RH - 11, width: 24, height: 2, background: C.ink });
-  el(root, { left: 870, top: RT + RH - 19, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, 'hvid streg = føles som');
+  el(root, { left: 24, top: 749, width: 24, height: 2, background: C.ink });
+  el(root, { left: 56, top: 742, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, 'hvid streg ved temperaturen = føles som');
 
   // ---------- wind ----------
   var WT = 634;
