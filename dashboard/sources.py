@@ -108,7 +108,7 @@ def fetch_tariffs(settings):
 def fetch_forecast(area):
     try:
         url = _url("https://elpriser.org/api/forecast", {"area": area, "mode": "spot_ex"})
-        return parse_forecast(get_json(url))
+        return parse_forecast(get_json(url, attempts=2, wait_seconds=10))
     except Exception:
         return {}
 

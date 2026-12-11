@@ -25,6 +25,11 @@ def _at(series, index):
     return series[index] if index is not None and index < len(series) else None
 
 
+def _skipped_local_hour(moment):
+    """True for the local hour that does not exist when clocks spring forward (EU rule)."""
+    return moment.month == 3 and moment.weekday() == 6 and moment.day >= 25 and moment.hour == 2
+
+
 def build(settings, spot_records, tariffs, forecast, weather, now_utc, version):
     local_now = (now_utc + datetime.timedelta(seconds=weather["utc_offset_seconds"])).replace(tzinfo=None)
     start = local_now.replace(minute=0, second=0, microsecond=0)
@@ -39,10 +44,16 @@ def build(settings, spot_records, tariffs, forecast, weather, now_utc, version):
     index = {t: i for i, t in enumerate(hourly["time"])}
 
     hours = []
-    for n in range(HOURS_OUT):
-        moment = start + datetime.timedelta(hours=n)
-        key = moment.strftime("%Y-%m-%dT%H")
+    moment = start
+    while len(hours) < HOURS_OUT:
+        current = moment
+        moment = moment + datetime.timedelta(hours=1)
+        if _skipped_local_hour(current):
+            continue
+        key = current.strftime("%Y-%m-%dT%H")
         price = all_in(spot[key], key) if key in spot else None
+        if key in spot and price is None:
+            raise ValueError(f"no tariff covers {key}")
         fc = all_in(forecast[key], key) if price is None and key in forecast else None
         i = index.get(key + ":00")
 
@@ -55,6 +66,9 @@ def build(settings, spot_records, tariffs, forecast, weather, now_utc, version):
                       "rain": None if i is None else (rain or 0),
                       "wind": field("wind_speed_10m"), "dir": field("wind_direction_10m"),
                       "code": field("weather_code"), "day": field("is_day")})
+
+    if hours[0]["price"] is None:
+        raise ValueError(f"no official price for {hours[0]['t']}")
 
     daily = weather["daily"]
     today = local_now.strftime("%Y-%m-%d")
@@ -71,7 +85,7 @@ def build(settings, spot_records, tariffs, forecast, weather, now_utc, version):
             "place": settings["place"], "charge": _charge(settings), "hours": hours, "days": days}
 
 
-def main(argv=None, fetchers=None):
+def main(argv=None, fetchers=None, now=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="site/data.json")
     args = parser.parse_args(argv)
@@ -94,7 +108,7 @@ def main(argv=None, fetchers=None):
     except Exception:
         forecast = {}
 
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = now or datetime.datetime.now(datetime.timezone.utc)
     version = (os.environ.get("GITHUB_SHA") or "")[:7] or "dev"
     try:
         data = build(settings, results["spot prices"], results["tariffs"], forecast,
