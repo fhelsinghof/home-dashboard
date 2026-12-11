@@ -58,7 +58,7 @@ node --test tests/js/*.js
 
 ## Hourly updates
 
-The workflow in `.github/workflows/update.yml` runs at 7 minutes past every hour, on every push to `main`, and on demand from the Actions tab. It runs the tests, builds `site/data.json` and publishes the `site` folder. If a test or the build fails, nothing is published and the page keeps its last good data. The last step re-enables the schedule so GitHub does not pause it after 60 quiet days.
+The workflow in `.github/workflows/update.yml` runs on the hour, every hour (GitHub may start it some minutes late), on every push to `main`, and on demand from the Actions tab. It runs the tests, builds `site/data.json` and publishes the `site` folder. If a test or the build fails, nothing is published and the page keeps its last good data. The last step re-enables the schedule so GitHub does not pause it after 60 quiet days.
 
 One-time setup on GitHub: in the repository, go to Settings > Pages and set Source to "GitHub Actions".
 
