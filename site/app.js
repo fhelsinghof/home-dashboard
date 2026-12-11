@@ -162,8 +162,10 @@ function build(data, now) {
     var bh = prices[i] <= 0 ? 2 : Math.max(2, Math.round((prices[i] / pMax) * PH));
     el(root, { left: X0 + i * COLW + 3, top: PT + PH - bh, width: BARW, height: bh,
                background: C[DashLogic.levelOf(prices[i], lv)], borderRadius: '4px 4px 0 0', opacity: isForecast[i] ? 0.45 : 1 });
-    el(root, { left: X0 + i * COLW - 10, top: PT + PH - bh - 15, width: COLW + 20, textAlign: 'center', fontSize: 11,
-               color: isForecast[i] ? C.sec : C.ink, whiteSpace: 'nowrap' }, DashLogic.fmtKr(prices[i]), 'num');
+    if (labelled(i)) {
+      el(root, { left: X0 + i * COLW - 10, top: PT + PH - bh - 17, width: COLW + 20, textAlign: 'center', fontSize: 13,
+                 color: isForecast[i] ? C.sec : C.ink, whiteSpace: 'nowrap' }, DashLogic.fmtKr(prices[i]), 'num');
+    }
   }
   if (firstMissing < N) {
     var mx = X0 + firstMissing * COLW + 3, mw = (N - firstMissing) * COLW - 6;
