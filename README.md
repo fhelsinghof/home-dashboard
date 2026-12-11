@@ -64,9 +64,10 @@ One-time setup on GitHub: in the repository, go to Settings > Pages and set Sour
 
 ## One-time iPad setup
 
-1. Open the page address in Safari.
-2. Tap Share, then "Føj til hjemmeskærm" (Add to Home Screen).
-3. Open the dashboard from the new icon on the home screen.
-4. Go to Indstillinger > Skærm & lysstyrke > Automatisk lås and choose "Aldrig" so the screen stays on.
-5. Lower the brightness.
-6. Optional: turn on Guided Access (Indstillinger > Generelt > Tilgængelighed > Forenklet brug) to lock the iPad to the page.
+1. Set the iPad's date and time to automatic and to Danish time (Indstillinger > Generelt > Dato & tid > Indstil automatisk). The page picks the current hour from the iPad's own clock, so a wrong clock shows "Ingen aktuelle data" or the wrong hour.
+2. Open the page address in Safari.
+3. Tap Share, then "Føj til hjemmeskærm" (Add to Home Screen).
+4. Open the dashboard from the new icon on the home screen.
+5. Go to Indstillinger > Skærm & lysstyrke > Automatisk lås and choose "Aldrig" so the screen stays on.
+6. Lower the brightness.
+7. Optional: turn on Guided Access (Indstillinger > Generelt > Tilgængelighed > Forenklet brug) to lock the iPad to the page.

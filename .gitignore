@@ -1,4 +1,4 @@
-# Claude Code settings — local sessions only, contains API keys and per-machine config
+# Claude Code local settings
 .claude/
 
 # Design mockups and scratch data
