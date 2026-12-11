@@ -146,8 +146,8 @@ function build(data, now) {
   }
 
   // ---------- price chart ----------
-  var PT = 184, PH = 158, pMax = DashLogic.axisMax(prices);
-  el(root, { left: 14, top: 160, fontSize: 12, color: C.sec }, 'kr/kWh');
+  var LT = 160, PT = 196, PH = 156, pMax = DashLogic.axisMax(prices);
+  el(root, { left: 14, top: LT, fontSize: 12, color: C.sec }, 'kr/kWh');
   var step = pMax > 3 ? 1 : 0.5;
   for (var v = 0; v <= pMax + 0.001; v += step) {
     var gy = PT + PH - (v / pMax) * PH;
@@ -163,11 +163,10 @@ function build(data, now) {
     el(root, { left: X0 + i * COLW + 3, top: PT + PH - bh, width: BARW, height: bh,
                background: C[DashLogic.levelOf(prices[i], lv)], borderRadius: '4px 4px 0 0', opacity: isForecast[i] ? 0.45 : 1 });
     if (labelled(hours, i)) {
-      el(root, { left: X0 + i * COLW - 10, top: PT + PH + 3, width: COLW + 20, textAlign: 'center', fontSize: 13,
+      el(root, { left: X0 + i * COLW - 10, top: PT + PH - bh - 17, width: COLW + 20, textAlign: 'center', fontSize: 13,
                  color: isForecast[i] ? C.sec : C.ink }, DashLogic.fmtKr(prices[i]), 'num');
     }
   }
-  el(root, { left: 14, top: PT + PH + 4, fontSize: 12, color: C.sec }, 'kr');
   if (firstMissing < N) {
     var mx = X0 + firstMissing * COLW + 3, mw = (N - firstMissing) * COLW - 6;
     el(root, { left: mx, top: PT + 30, width: mw, height: PH - 30, border: '1px dashed ' + C.base, borderRadius: '6px' });
@@ -179,14 +178,14 @@ function build(data, now) {
     var fcLabel = 'Prognose herfra (svage søjler er skøn)';
     if (fx + 110 + 240 > 1000) {
       var dayFlipped = fcStart > 0 && hourOf(hours[fcStart]) === 0 && fx + 6 + 80 > 1000;
-      el(root, { left: fx - 6 - (dayFlipped ? 90 : 0) - 240, top: PT - 22, width: 240, fontSize: 12, color: C.sec,
+      el(root, { left: fx - 6 - (dayFlipped ? 90 : 0) - 240, top: LT, width: 240, fontSize: 12, color: C.sec,
                  textAlign: 'right', whiteSpace: 'nowrap' }, fcLabel);
     } else {
-      el(root, { left: fx + 110, top: PT - 22, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, fcLabel);
+      el(root, { left: fx + 110, top: LT, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, fcLabel);
     }
   }
 
-  // charging brackets under the bars
+  // charging brackets under the hour numbers
   function bracket(w, top, name) {
     if (!w) { return; }
     var bx = X0 + w.start * COLW + 3, bw = w.len * COLW - 6;
@@ -196,25 +195,23 @@ function build(data, now) {
     el(root, { left: right ? bx + bw + 8 : bx - 158, top: top - 2, width: 150, fontSize: 12, color: C.ink,
                textAlign: right ? 'left' : 'right', whiteSpace: 'nowrap' }, label);
   }
-  for (i = 0; i < windows.length; i++) { bracket(found[i], PT + PH + 23 + i * 15, windows[i].short); }
+  for (i = 0; i < windows.length; i++) { bracket(found[i], PT + PH + 26 + i * 15, windows[i].short); }
 
   // ---------- shared hour axis ----------
-  var AT = 403;
-  el(root, { left: X0 + 3, top: AT - 4, width: BARW, height: 26, borderRadius: '4px', background: '#303030' });
+  var AT = PT + PH + 4;
+  el(root, { left: X0 + 3, top: AT - 2, width: BARW, height: 20, borderRadius: '4px', background: '#303030' });
   for (i = 0; i < N; i++) {
     var hr = hourOf(hours[i]);
-    if (i === 0 || hr % 2 === 0) {
-      el(root, { left: X0 + i * COLW - 7, top: AT, width: COLW + 14, textAlign: 'center', fontSize: 14,
-                 color: i === 0 ? C.ink : C.sec }, pad2(hr), 'num');
-    }
+    el(root, { left: X0 + i * COLW, top: AT, width: COLW, textAlign: 'center', fontSize: 13,
+               color: i === 0 ? C.ink : C.sec }, pad2(hr), 'num');
     if (hr === 0 && i > 0) {
-      el(root, { left: X0 + i * COLW - 1, top: PT - 10, width: 1, height: 480, background: C.base });
+      el(root, { left: X0 + i * COLW - 1, top: LT + 2, width: 1, height: 492, background: C.base });
       var dlx = X0 + i * COLW;
       if (dlx + 6 + 80 > 1000) {
-        el(root, { left: dlx - 6 - 80, top: PT - 22, width: 80, fontSize: 12, color: C.sec, textAlign: 'right', whiteSpace: 'nowrap' },
+        el(root, { left: dlx - 6 - 80, top: LT, width: 80, fontSize: 12, color: C.sec, textAlign: 'right', whiteSpace: 'nowrap' },
            dayLabel(dateOfKey(hours[i].t)));
       } else {
-        el(root, { left: dlx + 6, top: PT - 22, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, dayLabel(dateOfKey(hours[i].t)));
+        el(root, { left: dlx + 6, top: LT, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, dayLabel(dateOfKey(hours[i].t)));
       }
     }
   }
@@ -285,8 +282,8 @@ function build(data, now) {
   } else {
     el(root, { left: X0 + 6, top: RT + RH - 20, fontSize: 13, color: C.sec }, 'Ingen regn eller sne i udsigt');
   }
-  el(root, { right: 152, top: RT + RH - 11, width: 24, height: 2, background: C.ink });
-  el(root, { right: 34, top: RT + RH - 19, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, 'hvid streg = føles som');
+  el(root, { left: 838, top: RT + RH - 11, width: 24, height: 2, background: C.ink });
+  el(root, { left: 870, top: RT + RH - 19, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, 'hvid streg = føles som');
 
   // ---------- wind ----------
   var WT = 634;
