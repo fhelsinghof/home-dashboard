@@ -146,7 +146,7 @@ function build(data, now) {
   }
 
   // ---------- price chart ----------
-  var LT = 160, PT = 226, PH = 174, pMax = DashLogic.axisMax(prices);
+  var LT = 160, PT = 214, PH = 186, pMax = DashLogic.axisMax(prices);
   el(root, { left: 14, top: LT, fontSize: 12, color: C.sec }, 'kr/kWh');
   var step = pMax > 3 ? 1 : 0.5;
   for (var v = 0; v <= pMax + 0.001; v += step) {
@@ -154,6 +154,18 @@ function build(data, now) {
     el(root, { left: X0, top: gy, width: N * COLW }, null, v === 0 ? 'base' : 'grid');
     el(root, { left: 14, top: gy - 8, width: 34, fontSize: 12, color: C.sec, textAlign: 'right' },
        v.toFixed(step < 1 ? 1 : 0).replace('.', ','), 'num');
+  }
+  // soft band behind the bars and hour numbers for the longest charging window
+  var full = -1;
+  for (i = 0; i < windows.length; i++) {
+    if (found[i] && (full < 0 || windows[i].hours > windows[full].hours)) { full = i; }
+  }
+  if (full >= 0) {
+    var fw = found[full], bandX = X0 + fw.start * COLW, bandTop = LT + 19;
+    el(root, { left: bandX, top: bandTop, width: fw.len * COLW, height: PT + PH + 22 - bandTop,
+               background: 'rgba(255,255,255,0.09)', borderRadius: '6px' });
+    el(root, { left: bandX + 6, top: bandTop + 2, fontSize: 12, color: C.ink, whiteSpace: 'nowrap' },
+       windows[full].short + ' ' + pad2(hourOf(hours[fw.start])) + '–' + pad2((hourOf(hours[fw.start + fw.len - 1]) + 1) % 24));
   }
   var firstMissing = DashLogic.trailingGapStart(prices), fcStart = -1;
   for (i = 0; i < N; i++) {
@@ -184,18 +196,6 @@ function build(data, now) {
       el(root, { left: fx + 110, top: LT, fontSize: 12, color: C.sec, whiteSpace: 'nowrap' }, fcLabel);
     }
   }
-
-  // charging brackets above the bars, under the day labels
-  function bracket(w, top, name) {
-    if (!w) { return; }
-    var bx = X0 + w.start * COLW + 3, bw = w.len * COLW - 6;
-    el(root, { left: bx, top: top + 5, width: bw, height: 4, borderRadius: '2px', background: C.ink });
-    var label = name + ' ' + pad2(hourOf(hours[w.start])) + '–' + pad2((hourOf(hours[w.start + w.len - 1]) + 1) % 24);
-    var right = (bx + bw + 150 < 1010);
-    el(root, { left: right ? bx + bw + 8 : bx - 158, top: top - 2, width: 150, fontSize: 12, color: C.ink,
-               textAlign: right ? 'left' : 'right', whiteSpace: 'nowrap' }, label);
-  }
-  for (i = 0; i < windows.length; i++) { bracket(found[i], LT + 21 + i * 15, windows[i].short); }
 
   // ---------- shared hour axis ----------
   var AT = PT + PH + 4;
