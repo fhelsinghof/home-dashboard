@@ -1,6 +1,6 @@
 // Dashboard page: draws data.json into #root. ES5 only (runs on Safari 10).
-var C = { good: '#0aac23', warn: '#fbb315', crit: '#dc3c3d', blue: '#338ced', amber: '#d28e05',
-          ink: '#efefef', sec: '#9c9c9c', grid: '#303030', base: '#474747' };
+var C = { good: '#5fb3a1', warn: '#e9b44c', crit: '#d65f4c', blue: '#7fa8d9', amber: '#c98a5a',
+          ink: '#f1e9df', sec: '#a89c8e', grid: '#302b26', base: '#4a433b' };
 var X0 = 56, COLW = 26, BARW = 20;
 var DAYS = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
 var MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
@@ -163,7 +163,7 @@ function build(data, now) {
   if (full >= 0) {
     var fw = found[full], bandX = X0 + fw.start * COLW, bandTop = LT + 19;
     el(root, { left: bandX, top: bandTop, width: fw.len * COLW, height: PT + PH + 22 - bandTop,
-               background: 'rgba(255,255,255,0.09)', borderRadius: '6px' });
+               background: 'rgba(255,255,255,0.08)', borderRadius: '6px' });
     el(root, { left: bandX + 6, top: bandTop + 2, fontSize: 12, color: C.ink, whiteSpace: 'nowrap' },
        windows[full].short + ' ' + pad2(hourOf(hours[fw.start])) + '–' + pad2((hourOf(hours[fw.start + fw.len - 1]) + 1) % 24));
   }
@@ -199,7 +199,7 @@ function build(data, now) {
 
   // ---------- shared hour axis ----------
   var AT = PT + PH + 4;
-  el(root, { left: X0 + 3, top: AT - 2, width: BARW, height: 20, borderRadius: '4px', background: '#303030' });
+  el(root, { left: X0 + 3, top: AT - 2, width: BARW, height: 20, borderRadius: '4px', background: '#3a332c' });
   for (i = 0; i < N; i++) {
     var hr = hourOf(hours[i]);
     el(root, { left: X0 + i * COLW, top: AT, width: COLW, textAlign: 'center', fontSize: 13,
@@ -273,7 +273,7 @@ function build(data, now) {
     if (!isNum(hours[i].rain) || hours[i].rain <= 0) { continue; }
     var rh = Math.max(3, Math.round(hours[i].rain / rMax * RBAR));
     el(root, { left: X0 + i * COLW + 3, top: RT + RH - rh, width: BARW, height: rh,
-               background: isSnow(hours[i].code) ? '#cce3fd' : C.blue, borderRadius: '4px 4px 0 0' });
+               background: isSnow(hours[i].code) ? '#d5e3f3' : C.blue, borderRadius: '4px 4px 0 0' });
   }
   if (rPeak >= 0) {
     var ph = Math.max(3, Math.round(hours[rPeak].rain / rMax * RBAR));
