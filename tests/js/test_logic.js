@@ -6,6 +6,12 @@ const L = require('../../site/logic.js');
 
 function hrs(n, start) { var out = []; for (var i = 0; i < n; i++) out.push({ t: '2026-12-11T' + String(start + i).padStart(2, '0') + ':00', price: i, forecast: null }); return out; }
 
+test('trailingGapStart is the index after the last price', () => {
+  assert.strictEqual(L.trailingGapStart([1, null, 2, null, null]), 3);
+  assert.strictEqual(L.trailingGapStart([1, 2]), 2);
+  assert.strictEqual(L.trailingGapStart([null, null]), 0);
+  assert.strictEqual(L.trailingGapStart([]), 0);
+});
 test('hourKey uses local wall clock', () => {
   assert.strictEqual(L.hourKey(new Date(2026, 11, 11, 11, 43)), '2026-12-11T11:00');
   assert.strictEqual(L.hourKey(new Date(2027, 0, 5, 3, 0)), '2027-01-05T03:00');

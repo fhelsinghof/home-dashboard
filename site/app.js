@@ -98,8 +98,6 @@ function build(data, now) {
   var merged = DashLogic.mergePrices(hours);
   var prices = merged.prices, isForecast = merged.isForecast;
   var lv = DashLogic.levels(prices);
-  var missing = false;
-  for (i = 0; i < N; i++) { if (prices[i] === null) { missing = true; break; } }
 
   // ---------- hero + charging ----------
   el(root, { left: 24, top: 64, fontSize: 14, color: C.sec }, 'Strøm lige nu');
@@ -121,7 +119,7 @@ function build(data, now) {
       el(root, { left: 330, top: top + 18, fontSize: 20 }, 'Ikke nok kendte timer endnu');
       return null;
     }
-    var s = hours[w.start], e = (hourOf(s) + w.len) % 24;
+    var s = hours[w.start], e = (hourOf(hours[w.start + w.len - 1]) + 1) % 24;
     var d = dateOfKey(s.t), today = dateOfKey(hours[0].t);
     var when = (d.getTime() === today.getTime()) ? 'i dag' : DAYS[d.getDay()];
     var usesForecast = false;
@@ -157,10 +155,10 @@ function build(data, now) {
     el(root, { left: 14, top: gy - 8, width: 34, fontSize: 12, color: C.sec, textAlign: 'right' },
        v.toFixed(step < 1 ? 1 : 0).replace('.', ','), 'num');
   }
-  var firstMissing = -1, fcStart = -1;
+  var firstMissing = DashLogic.trailingGapStart(prices), fcStart = -1;
   for (i = 0; i < N; i++) {
     if (isForecast[i] && fcStart < 0) { fcStart = i; }
-    if (prices[i] === null) { if (firstMissing < 0) { firstMissing = i; } continue; }
+    if (prices[i] === null) { continue; }
     var bh = prices[i] <= 0 ? 2 : Math.max(2, Math.round((prices[i] / pMax) * PH));
     el(root, { left: X0 + i * COLW + 3, top: PT + PH - bh, width: BARW, height: bh,
                background: C[DashLogic.levelOf(prices[i], lv)], borderRadius: '4px 4px 0 0', opacity: isForecast[i] ? 0.45 : 1 });
@@ -170,7 +168,7 @@ function build(data, now) {
     }
   }
   el(root, { left: 14, top: PT + PH + 4, fontSize: 12, color: C.sec }, 'kr');
-  if (firstMissing >= 0) {
+  if (firstMissing < N) {
     var mx = X0 + firstMissing * COLW + 3, mw = (N - firstMissing) * COLW - 6;
     el(root, { left: mx, top: PT + 30, width: mw, height: PH - 30, border: '1px dashed ' + C.base, borderRadius: '6px' });
     el(root, { left: mx, top: PT + 30 + (PH - 30) / 2 - 22, width: mw, textAlign: 'center', fontSize: 16, color: C.sec, lineHeight: '22px' },
@@ -193,7 +191,7 @@ function build(data, now) {
     if (!w) { return; }
     var bx = X0 + w.start * COLW + 3, bw = w.len * COLW - 6;
     el(root, { left: bx, top: top + 5, width: bw, height: 4, borderRadius: '2px', background: C.ink });
-    var label = name + ' ' + pad2(hourOf(hours[w.start])) + '–' + pad2((hourOf(hours[w.start]) + w.len) % 24);
+    var label = name + ' ' + pad2(hourOf(hours[w.start])) + '–' + pad2((hourOf(hours[w.start + w.len - 1]) + 1) % 24);
     var right = (bx + bw + 150 < 1010);
     el(root, { left: right ? bx + bw + 8 : bx - 158, top: top - 2, width: 150, fontSize: 12, color: C.ink,
                textAlign: right ? 'left' : 'right', whiteSpace: 'nowrap' }, label);
@@ -373,6 +371,7 @@ function redraw() {
   var now = new Date();
   if (lastData === null) {
     showMessage(loadFailed ? 'Ingen aktuelle data' : 'Henter data…');
+    load();
   } else {
     draw(lastData, now);
   }
@@ -403,6 +402,7 @@ function load() {
   };
   try {
     xhr.open('GET', 'data.json?t=' + Date.now());
+    xhr.timeout = 30000;
     xhr.send();
   } catch (e2) { return; }
 }
@@ -411,6 +411,5 @@ window.addEventListener('resize', fit);
 window.addEventListener('orientationchange', fit);
 fit();
 redraw();
-load();
 setInterval(load, 300000);
 setInterval(redraw, 30000);

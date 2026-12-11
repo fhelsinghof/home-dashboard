@@ -136,6 +136,16 @@ var DashLogic = (function () {
     return Math.ceil(max * 2) / 2;
   }
 
+  // Index after the last non-null price; 0 when all are null or the list is empty
+  function trailingGapStart(prices) {
+    for (var i = prices.length - 1; i >= 0; i--) {
+      if (prices[i] !== null && prices[i] !== undefined) {
+        return i + 1;
+      }
+    }
+    return 0;
+  }
+
   return {
     hourKey: hourKey,
     visibleHours: visibleHours,
@@ -148,7 +158,8 @@ var DashLogic = (function () {
     fmtKr: fmtKr,
     fmtDeg: fmtDeg,
     arrowRotation: arrowRotation,
-    axisMax: axisMax
+    axisMax: axisMax,
+    trailingGapStart: trailingGapStart
   };
 })();
 
