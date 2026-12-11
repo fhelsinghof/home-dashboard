@@ -1,0 +1,21 @@
+{
+  "place": "Holstebro",
+  "latitude": 56.36,
+  "longitude": 8.62,
+  "price_area": "DK1",
+  "grid": {"owner": "L-Net A/S", "tariff_code": "3000"},
+  "national": {"gln": "5790000432752", "system_code": "41000", "transmission_code": "40000", "tax_code": "EA-001"},
+  "vat": 0.25,
+  "supplier_markup": [
+    {"from": "2000-01-01", "kr_per_kwh_incl_vat": 0.0}
+  ],
+  "charge": {
+    "kw": 10.75,
+    "battery_kwh": 74,
+    "loss": 0.08,
+    "windows": [
+      {"name": "Delvis opladning", "short": "Delvis", "hours": 4},
+      {"name": "Fuld opladning", "short": "Fuld", "hours": 7}
+    ]
+  }
+}

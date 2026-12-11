@@ -1,0 +1,14 @@
+# Claude Code settings — local sessions only, contains API keys and per-machine config
+.claude/
+
+# Design mockups and scratch data
+.superpowers/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Private process documents and generated output
+docs/superpowers/
+site/data.json
+__pycache__/
